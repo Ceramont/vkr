@@ -1,26 +1,28 @@
 <?xml version="1.0"?>
 <launch>
+  <!-- Requires Gazebo and the robot model to be running. Use mvp.launch for a full startup. -->
+  <arg name="map_file" default="$(find robot_mod)/map/local/map1.yaml"/>
+  <arg name="camera_viewer" default="false"/>
 
+  <node pkg="map_server" type="map_server" name="map_server" args="$(arg map_file)" output="screen"/>
+  <!-- In the simulator the initial map and odometry frames share the same origin. -->
+  <node pkg="tf" type="static_transform_publisher" name="map_to_odom"
+        args="0 0 0 0 0 0 map odom 50"/>
 
-  <!-- <arg name="map_file" default="$(find robot_mod)/map/local/empty.bmp"/>
-  <node name="map_server" pkg="map_server" type="map_server" args="$(arg map_file)" />  -->
-<!-- Move base -->
-   <!-- <node pkg="tf" type="static_transform_publisher" name="map_odom_broadcaster"
-      args="0 0 0 0 0 0 map odom 100"/> -->
-      
-  <node name="pub_goal" type="publisher.py" pkg="pub_goal" />
-  <node name="opencv" type="opencv.py" pkg="opencv" />
-  <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen">
-    <rosparam file="$(find robot_mod)/config/costmap_common_params.yaml" command="load" ns="global_costmap" />
-    <rosparam file="$(find robot_mod)/config/costmap_common_params.yaml" command="load" ns="local_costmap" />
+  <node name="range_to_scan" pkg="pub" type="pyb.py" output="screen"/>
+  <node name="goal_panel" pkg="pub_goal" type="publisher.py" output="screen"/>
+
+  <node pkg="move_base" type="move_base" name="move_base" output="screen">
+    <rosparam file="$(find robot_mod)/config/costmap_common_params.yaml" command="load" ns="global_costmap"/>
+    <rosparam file="$(find robot_mod)/config/costmap_common_params.yaml" command="load" ns="local_costmap"/>
     <rosparam file="$(find robot_mod)/config/local_costmap_params.yaml" command="load"/>
-    <rosparam file="$(find robot_mod)/config/global_costmap_params.yaml" command="load" />
-    <rosparam file="$(find robot_mod)/config/base_local_planner_params.yaml" command="load" />
-
-    <param name="base_global_planner" type="string" value="global_planner/GlobalPlanner" />
-    <param name="base_local_planner" type="string" value="teb_local_planner/TebLocalPlannerROS" /> 
-    <param name="controller_frequency" value="25.0" />
-    <param name="planner_frequency" value="25.0" />
-
+    <rosparam file="$(find robot_mod)/config/global_costmap_params.yaml" command="load"/>
+    <rosparam file="$(find robot_mod)/config/base_local_planner_params.yaml" command="load"/>
+    <param name="base_global_planner" value="global_planner/GlobalPlanner"/>
+    <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS"/>
+    <param name="controller_frequency" value="10.0"/>
+    <param name="planner_frequency" value="2.0"/>
   </node>
-  </launch>
+
+  <node if="$(arg camera_viewer)" name="opencv" pkg="opencv" type="opencv.py" output="screen"/>
+</launch>
