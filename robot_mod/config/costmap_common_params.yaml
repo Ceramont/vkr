@@ -1,10 +1,13 @@
-obstacle_range: 9.0
-raytrace_range: 9.5
+obstacle_range: 7.0
+raytrace_range: 7.5
 
-footprint: [ [-0.1, -0.13], [-0.1, 0.13], [0.1, 0.13], [0.1, -0.13] ]
-
+footprint: [[-0.1, -0.13], [-0.1, 0.13], [0.1, 0.13], [0.1, -0.13]]
 inflation_radius: 0.35
 
-observation_sources: laser_scan_sensor
-
-laser_scan_sensor: {sensor_frame: ultra_link, data_type: LaserScan, topic: /scan, marking: true, clearing: true}
+observation_sources: range_scan
+range_scan:
+  sensor_frame: ultra_Link
+  data_type: LaserScan
+  topic: /scan
+  marking: true
+  clearing: true
