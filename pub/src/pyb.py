@@ -1,57 +1,55 @@
-#!/usr/bin/env python
-from sensor_msgs.msg import Range
-from sensor_msgs.msg import LaserScan
-import rospy
+#!/usr/bin/env python3
+"""Build a LaserScan from the robot's eight Gazebo range sensors."""
 import math
+import threading
 
-ranges = []
-for i in range(0,8):
-    ranges.append(0)
-def publish():
-    scan_pub = rospy.Publisher('scan', LaserScan, queue_size=50)  
-    num_readings = 8
-    laser_frequency = 240
-    count = 0
-    r = rospy.Rate(100)
+import rospy
+from sensor_msgs.msg import LaserScan, Range
+
+SENSOR_COUNT = 8
+_sensor_ranges = [float("inf")] * SENSOR_COUNT
+_sensor_lock = threading.Lock()
+
+
+def range_callback(index, message):
+    value = message.range
+    if not math.isfinite(value) or value < message.min_range or value > message.max_range:
+        value = float("inf")
+    with _sensor_lock:
+        _sensor_ranges[index] = value
+
+
+def publish_scan():
+    publisher = rospy.Publisher("/scan", LaserScan, queue_size=10)
+    rate = rospy.Rate(20)
+    increment = 2.0 * math.pi / SENSOR_COUNT
     while not rospy.is_shutdown():
-        current_time = rospy.Time.now()
+        with _sensor_lock:
+            ranges = list(_sensor_ranges)
         scan = LaserScan()
-        scan.header.stamp = current_time
-        scan.header.frame_id = 'ultra_Link'
-        scan.angle_min = 0
-        scan.angle_max = 2*math.pi
-        scan.angle_increment = 2*3.14 / num_readings
-        scan.time_increment = (1.0 / laser_frequency) / (num_readings)
+        scan.header.stamp = rospy.Time.now()
+        scan.header.frame_id = "ultra_Link"
+        scan.angle_min = 0.0
+        scan.angle_increment = increment
+        scan.angle_max = (SENSOR_COUNT - 1) * increment
         scan.range_min = 0.05
-        scan.range_max = 10
+        scan.range_max = 7.0
         scan.ranges = ranges
-        scan.intensities = []
-        for i in range(0, num_readings):
-            scan.intensities.append(0)  
-            
-        scan_pub.publish(scan)
-        count += 1  
-        r.sleep()
+        publisher.publish(scan)
+        rate.sleep()
 
-def callback(Range):
-    
-    for i in range(0,len(ranges)+1):
-        stri = str(i)
-        link_num = "ultra" + stri + "_link"
-        if Range.header.frame_id == link_num :
-            ranges[i-1] = Range.range       
-def listener():
-    rospy.init_node('pub', anonymous=False)
-    rospy.Subscriber("/sensor/ir_1", Range, callback)
-    rospy.Subscriber("/sensor/ir_2", Range, callback)
-    rospy.Subscriber("/sensor/ir_3", Range, callback)
-    rospy.Subscriber("/sensor/ir_4", Range, callback)
-    rospy.Subscriber("/sensor/ir_5", Range, callback)
-    rospy.Subscriber("/sensor/ir_6", Range, callback)
-    rospy.Subscriber("/sensor/ir_7", Range, callback)
-    rospy.Subscriber("/sensor/ir_8", Range, callback)    
-    publish()
-    rospy.spin()
 
-if __name__ == '__main__':
-    listener()
+def main():
+    rospy.init_node("range_to_scan")
+    for index in range(SENSOR_COUNT):
+        rospy.Subscriber(
+            "/sensor/ir_{}".format(index + 1),
+            Range,
+            lambda message, i=index: range_callback(i, message),
+            queue_size=10,
+        )
+    publish_scan()
+
+
+if __name__ == "__main__":
+    main()

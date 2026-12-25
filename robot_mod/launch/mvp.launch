@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="gui" default="true"/>
+  <arg name="camera_viewer" default="false"/>
+  <include file="$(find robot_mod)/launch/spawn.launch">
+    <arg name="gui" value="$(arg gui)"/>
+  </include>
+  <include file="$(find robot_mod)/launch/move.launch">
+    <arg name="camera_viewer" value="$(arg camera_viewer)"/>
+  </include>
+</launch>
